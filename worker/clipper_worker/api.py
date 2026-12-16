@@ -174,6 +174,7 @@ async def create_job(
 
     now = _now()
     with _db() as connection:
+        connection.execute("BEGIN IMMEDIATE")
         active_count = connection.execute(
             "SELECT COUNT(*) FROM jobs WHERE status IN ('queued', 'processing')"
         ).fetchone()[0]
