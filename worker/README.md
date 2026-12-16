@@ -32,5 +32,16 @@ Run the lightweight unit tests from the repository root:
 python -m unittest worker.tests.test_rank -v
 ```
 
+## Optional speech transcription
+
+The transcription stage uses faster-whisper and is deliberately optional because downloading models and running inference requires additional disk, RAM and CPU/GPU time.
+
+```bash
+pip install -r worker/requirements-transcription.txt
+python -m worker.clipper_worker.transcribe /path/to/video.mp4 --model base --output transcript.json
+```
+
+Use `--language en` to force a language, or omit it for automatic detection. `--model tiny` is quicker but generally less accurate; larger models require more resources. The default is CPU with int8 quantization. The output contains segment text and word-level timestamps where available. It does not contain speaker identities. The transcript is generated locally by the worker after the model files are downloaded; no external transcription API key is required.
+
 ## Safety
 Run on trusted files in an isolated worker. Validate uploads by file signature and enforce size/duration limits before processing. Do not expose this CLI as a public endpoint without authentication, authorization, rate limits, resource limits and private temporary storage.
