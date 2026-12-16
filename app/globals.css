@@ -11,3 +11,6 @@
 button:disabled{opacity:.6;cursor:wait}
 @keyframes clipper-spin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.project-row{grid-template-columns:minmax(0,1fr) 38px 75px;gap:6px}.project-row>small{display:none}}
+
+.clip-preview{display:block;width:min(360px,100%);max-height:210px;background:#171323;border-radius:8px;margin-top:8px}
+.clip-downloads>span{color:#898598;font-variant-numeric:tabular-nums}
