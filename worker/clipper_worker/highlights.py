@@ -112,7 +112,7 @@ def main() -> int:
         result["candidate_count"] = len(result["candidates"])
         rendered = json.dumps(result, indent=2, ensure_ascii=False)
         if args.output:
-            args.output.write_text(rendered + "\\n", encoding="utf-8")
+            args.output.write_text(rendered + "\n", encoding="utf-8")
             print(f"Highlight proposals written to {args.output}")
         else:
             print(rendered)
