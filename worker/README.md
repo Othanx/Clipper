@@ -1,0 +1,26 @@
+# Clipper media analysis worker — stage 1
+
+This is the first deterministic processing component. It uses FFprobe/FFmpeg for media metadata and silence detection, and PySceneDetect for scene boundaries.
+
+## Requirements
+- Python 3.10+
+- FFmpeg and FFprobe installed and available on PATH
+- Python dependencies: `pip install -r worker/requirements.txt`
+
+## Run
+From the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r worker/requirements.txt
+python -m worker.clipper_worker.analyze /path/to/video.mp4 --output analysis.json
+```
+
+On Windows, activate with `.venv\\Scripts\\activate`.
+
+## Output
+The JSON report includes source metadata, detected scenes, silence intervals and rough candidate windows. These are technical candidate ranges, not AI-selected highlights. This first stage does not transcribe speech, identify speakers, track faces, generate captions or render clips.
+
+## Safety
+Run on trusted files in an isolated worker. Validate uploads by file signature and enforce size/duration limits before processing. Do not expose this CLI as a public endpoint without authentication, authorization, rate limits, resource limits and private temporary storage.
