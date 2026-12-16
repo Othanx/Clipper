@@ -6,7 +6,11 @@ neutral until dedicated extractors and consented feedback data exist.
 """
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import sys
+from pathlib import Path
 from typing import Any
 
 from .rank import rank_candidates
@@ -83,3 +87,40 @@ def propose_highlights(segments: list[dict[str, Any]], min_seconds: float = 15.0
             "features": transcript_features(text, duration),
         })
     return rank_candidates(candidates)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Propose transcript-driven highlight windows.")
+    parser.add_argument("transcript", type=Path, help="JSON output produced by clipper_worker.transcribe")
+    parser.add_argument("--output", type=Path, help="JSON output path (defaults to stdout)")
+    args = parser.parse_args()
+    try:
+        payload = json.loads(args.transcript.read_text(encoding="utf-8"))
+        segments = payload.get("segments")
+        if not isinstance(segments, list):
+            raise ValueError("Transcript JSON must contain a 'segments' array.")
+        result = {
+            "engine": "clipper-transcript-heuristics-v0.1",
+            "candidate_count": 0,
+            "candidates": propose_highlights(segments),
+            "limitations": [
+                "Ranking uses transparent text heuristics, not a trained language model.",
+                "Audio dynamics, visual activity and historical user preferences are neutral placeholders.",
+                "Human review is required before publishing.",
+            ],
+        }
+        result["candidate_count"] = len(result["candidates"])
+        rendered = json.dumps(result, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.write_text(rendered + "\\n", encoding="utf-8")
+            print(f"Highlight proposals written to {args.output}")
+        else:
+            print(rendered)
+        return 0
+    except Exception as exc:
+        print(f"Highlight proposal failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
