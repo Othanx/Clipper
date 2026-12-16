@@ -1,19 +1,64 @@
 # Clipper
 
-AI-first video repurposing workspace. The current repository begins with a responsive Next.js dashboard and product foundation.
+Clipper is an AI-assisted video repurposing workspace. The repository contains a Next.js dashboard, a Python processing pipeline and an authenticated worker API.
 
-## Current status
-The dashboard is a frontend preview. Upload and URL actions create local UI records only; they do not upload, download, transcribe, clip, render or export video. Demo rows are sample data.
+## Current capabilities
 
-## Run
-Use Node.js 20.9+, run npm install, then npm run dev and open http://localhost:3000.
+- Responsive Next.js dashboard with real upload and job-status UI.
+- Next.js server routes proxy uploads, job polling and output downloads; worker credentials stay server-side.
+- Python pipeline for media inspection, speech transcription, heuristic highlight ranking and MP4 rendering.
+- SRT and WebVTT caption sidecars for generated clips.
+- Optional speaker diarization through pyannote (requires separate model access approval and a private Hugging Face token).
+- FastAPI worker API with bearer-token authentication, file validation, upload/duration limits and SQLite job tracking.
+- GitHub Actions checks for Python worker tests and the Next.js production build.
+
+## Connect the dashboard to a worker
+
+The web app expects these server-only environment variables:
+
+- `CLIPPER_WORKER_URL`: base URL of the worker API, without a trailing slash.
+- `CLIPPER_WORKER_TOKEN`: same private token configured as `CLIPPER_API_TOKEN` on the worker.
+
+Copy `.env.example` to `.env.local` for local development. Never use a `NEXT_PUBLIC_` prefix for the worker token.
+
+Install and start the worker on a machine/container with FFmpeg and FFprobe installed:
+
+```bash
+pip install -r worker/requirements-api.txt
+export CLIPPER_API_TOKEN="use-a-long-random-secret"
+export CLIPPER_DATA_DIR="/persistent/clipper-data"
+uvicorn worker.clipper_worker.api:app --host 0.0.0.0 --port 8000
+```
+
+Set `CLIPPER_WORKER_URL` and `CLIPPER_WORKER_TOKEN` in the Next.js server environment, then deploy the web app. The browser uploads to the Next.js route; the route forwards the file to the worker without exposing the token.
+
+See [worker/README.md](worker/README.md) for API endpoints, limits, testing and operational notes.
+
+## Verify locally
+
+```bash
+python -m pip install -r worker/requirements-api.txt
+python -m compileall -q worker
+python -m unittest discover -s worker/tests -v
+npm install
+npm run build
+```
+
+GitHub Actions runs the Python test suite and Next.js production build on relevant pushes and pull requests.
+
+## Free-tier policy and limitations
+
+Clipper is being built with free and open-source components wherever practical. GitHub Actions can run CI on its applicable free allowance, and local development does not require paid services. A hosted worker still needs CPU/GPU time, persistent storage and bandwidth. Free hosting tiers have quotas, sleep limits and resource constraints; **unlimited AI video processing for free is not technically or commercially realistic**.
+
+The current FastAPI service uses in-process background tasks and SQLite. It is a single-instance development deployment, not a durable distributed queue. Restarting the worker can interrupt active jobs. Before production use, add durable queueing, user authentication/authorization, quotas, rate limiting, private object storage, retention/deletion controls, HTTPS and monitoring.
+
+The current highlight ranking is an explainable heuristic baseline, not a trained viral-prediction model. Transcripts, clip boundaries and speaker labels require human review. The system does not bypass DRM or access controls. Only process media users have rights to use, and respect platform terms.
 
 ## Roadmap
-1. Supabase authentication, database and private storage.
-2. Secure uploads and media validation.
-3. Background processing jobs.
-4. Transcription, speaker segmentation and AI highlight suggestions.
-5. Clip editor, captions, reframing and rendering.
-6. Collaboration, analytics, quotas and supported publishing integrations.
 
-Free tiers are suitable for prototyping, not unlimited video processing. Media compute, storage, bandwidth and AI inference have real costs. Only process content users have rights to use; respect copyright and platform terms. Never commit secrets.
+1. Durable queue and persistent storage.
+2. User accounts, project ownership and quotas.
+3. Browser-based clip preview and editing.
+4. Caption styling, vertical reframing and more export presets.
+5. Historical feedback learning and optional authorized performance analytics.
+6. Team workflows and supported publishing integrations.
