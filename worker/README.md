@@ -63,6 +63,38 @@ python -m worker.clipper_worker.pipeline /path/to/video.mp4 --output-dir clipper
 
 Add `--no-render` to create a report and ranked proposals without encoding MP4 files. The pipeline writes `clipper-report.json` and, when rendering is enabled, individual MP4 clips into the output directory. This is a local developer workflow; the dashboard and hosted job queue are not connected yet.
 
+
+## Self-hosted worker API
+
+The repository now includes an authenticated FastAPI service that accepts video uploads, stores jobs and outputs on a persistent local volume, and runs the processing pipeline in a background task. It is a single-process starter service, not a horizontally scalable queue.
+
+Install and start it on a server/container with FFmpeg and FFprobe installed:
+
+```bash
+pip install -r worker/requirements-api.txt
+export CLIPPER_API_TOKEN="generate-a-long-random-secret"
+export CLIPPER_DATA_DIR="/var/lib/clipper"
+uvicorn worker.clipper_worker.api:app --host 0.0.0.0 --port 8000
+```
+
+Upload a video with an authenticated multipart request:
+
+```bash
+curl -X POST "http://localhost:8000/jobs?model=base&top=5" \
+  -H "Authorization: Bearer $CLIPPER_API_TOKEN" \
+  -F "video=@interview.mp4"
+```
+
+Use the returned job ID with `GET /jobs/{id}` to check status. When complete, the report lists MP4 clips and SRT/VTT sidecars; download a file through `GET /jobs/{id}/files/{filename}` using the same bearer token.
+
+Configuration:
+- `CLIPPER_API_TOKEN`: required private bearer token.
+- `CLIPPER_DATA_DIR`: persistent private data directory; default `clipper-data`.
+- `CLIPPER_MAX_UPLOAD_BYTES`: upload cap; default 500 MiB.
+- `CLIPPER_MAX_DURATION_SECONDS`: duration cap; default 7,200 seconds.
+
+The API validates uploaded media with FFprobe, restricts file extensions and output names, and never fetches arbitrary remote URLs. Keep it behind HTTPS and a trusted reverse proxy. Use a persistent encrypted volume, backups, authentication, rate limits and network restrictions in production. This starter runs jobs in the API process; a restart can interrupt work, and it is not yet a distributed queue. The Next.js dashboard is not yet connected to this API.
+
 ## Captions
 
 The complete pipeline now writes an SRT and WebVTT caption file beside each rendered MP4. Captions use word timestamps when available and fall back to segment-level timestamps. They are clip-relative, grouped into short readable cues, and should be proofread before publishing.
