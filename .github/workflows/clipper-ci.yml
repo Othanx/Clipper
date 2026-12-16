@@ -1,0 +1,51 @@
+name: Clipper CI
+
+on:
+  push:
+    paths:
+      - "worker/**"
+      - "app/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "next.config.ts"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "worker/**"
+      - "app/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "next.config.ts"
+      - ".github/workflows/**"
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install worker dependencies
+        run: pip install -r worker/requirements.txt
+      - name: Compile worker modules
+        run: python -m compileall -q worker
+      - name: Run worker test suite
+        run: python -m unittest discover -s worker/tests -v
+
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install web dependencies
+        run: npm install
+      - name: Build Next.js application
+        run: npm run build
