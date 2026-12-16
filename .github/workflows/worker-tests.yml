@@ -19,4 +19,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run ranking unit tests
-        run: python -m unittest worker.tests.test_rank -v
+        run: python -m unittest discover -s worker/tests -v
