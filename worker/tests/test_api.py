@@ -56,5 +56,20 @@ class WorkerApiTests(unittest.TestCase):
         self.assertEqual(row["error"], "test failure")
 
 
+    def test_job_status_returns_compact_clip_summary(self):
+        import json
+        with api._db() as connection:
+            connection.execute(
+                "INSERT INTO jobs(id,filename,status,created_at,updated_at,report_json) VALUES(?,?,?,?,?,?)",
+                ("job-compact", "sample.mp4", "completed", "now", "now",
+                 json.dumps({"engine": "test", "transcript": {"segments": ["private large transcript"]},
+                             "candidate_count": 4, "selected_count": 1,
+                             "clips": [{"file": "clip-01.mp4"}]})),
+            )
+        result = api.get_job("job-compact")
+        self.assertEqual(result["report"]["clips"], [{"file": "clip-01.mp4"}])
+        self.assertNotIn("transcript", result["report"])
+
+
 if __name__ == "__main__":
     unittest.main()
