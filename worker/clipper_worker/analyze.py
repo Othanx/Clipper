@@ -49,11 +49,6 @@ def probe_video(path: Path) -> dict[str, Any]:
 
 
 def detect_silences(path: Path, noise_db: int = -32, min_silence: float = 0.45) -> list[dict[str, float]]:
-    log = run([
-        "ffmpeg", "-hide_banner", "-i", str(path), "-vn",
-        "-af", f"silencedetect=noise={noise_db}dB:d={min_silence}",
-        "-f", "null", "-",
-    ]) if False else ""
     # FFmpeg writes filter diagnostics to stderr and exits successfully for this null output.
     result = subprocess.run([
         "ffmpeg", "-hide_banner", "-i", str(path), "-vn",
@@ -112,7 +107,7 @@ def analyze(path: Path) -> dict[str, Any]:
     if not path.exists() or not path.is_file():
         raise FileNotFoundError(f"Video file not found: {path}")
     metadata = probe_video(path)
-    silences = detect_silences(path)
+    silences = detect_silences(path) if metadata["audio_streams"] else []
     scenes = detect_scenes(path)
     candidates = build_candidates(metadata["duration_seconds"], silences)
     return {
