@@ -1,0 +1,1 @@
+-r requirements-transcription.txt\npyannote.audio>=3.1,<4\n
