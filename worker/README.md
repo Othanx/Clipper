@@ -20,7 +20,17 @@ python -m worker.clipper_worker.analyze /path/to/video.mp4 --output analysis.jso
 On Windows, activate with `.venv\\Scripts\\activate`.
 
 ## Output
-The JSON report includes source metadata, detected scenes, silence intervals and rough candidate windows. These are technical candidate ranges, not AI-selected highlights. This first stage does not transcribe speech, identify speakers, track faces, generate captions or render clips.
+The JSON report includes source metadata, detected scenes, silence intervals and rough candidate windows. These are technical candidate ranges, not AI-selected highlights. This stage does not transcribe speech, identify speakers, track faces, generate captions or render clips.
+
+## Explainable ranking baseline
+
+`worker/clipper_worker/rank.py` exposes `score_candidate(features)` and `rank_candidates(candidates)`. Feature values must be normalized to 0–1 by trusted extractors; missing values default to neutral (0.5), and unknown or invalid values are rejected. The score is an editorial heuristic, not a view-count or virality prediction. The ranking helper is intentionally not wired into `analyze.py` until real feature extractors exist.
+
+Run the lightweight unit tests from the repository root:
+
+```bash
+python -m unittest worker.tests.test_rank -v
+```
 
 ## Safety
 Run on trusted files in an isolated worker. Validate uploads by file signature and enforce size/duration limits before processing. Do not expose this CLI as a public endpoint without authentication, authorization, rate limits, resource limits and private temporary storage.
