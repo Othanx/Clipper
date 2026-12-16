@@ -24,6 +24,9 @@ def score_candidate(features: dict[str, Any]) -> dict[str, Any]:
 
     Each supplied feature must be numeric in [0, 1]. Missing values use 0.5.
     """
+    unknown = set(features) - set(WEIGHTS)
+    if unknown:
+        raise ValueError(f"Unknown ranking feature(s): {', '.join(sorted(unknown))}")
     normalized: dict[str, float] = {}
     for name in WEIGHTS:
         value = features.get(name, 0.5)
