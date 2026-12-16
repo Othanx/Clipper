@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .analyze import analyze
+from .captions import build_caption_cues, render_srt, render_vtt
 from .highlights import propose_highlights
 from .transcribe import transcribe_video
 
@@ -42,6 +43,7 @@ def process_video(
     language: str | None = None,
     top_n: int = 5,
     render: bool = True,
+    diarize: bool = False,
 ) -> dict[str, Any]:
     if top_n < 1 or top_n > 50:
         raise ValueError("top_n must be between 1 and 50.")
@@ -53,6 +55,15 @@ def process_video(
     output_dir.mkdir(parents=True, exist_ok=True)
     media_report = analyze(source)
     transcript = transcribe_video(source, model_size=model_size, language=language)
+    if diarize:
+        from .diarize import diarize_video
+        speaker_result = diarize_video(source, transcript["segments"])
+        transcript["segments"] = speaker_result["segments"]
+        transcript["speaker_diarization"] = {
+            "speaker_count": speaker_result["speaker_count"],
+            "speaker_turns": speaker_result["speaker_turns"],
+            "model": speaker_result["model"],
+        }
     ranked = propose_highlights(transcript["segments"])
     selected = ranked[:top_n]
     rendered = []
@@ -61,7 +72,19 @@ def process_video(
             filename = f"clip-{index:02d}-{int(candidate['start'] * 1000)}ms.mp4"
             destination = output_dir / filename
             render_clip(source, candidate, destination)
-            rendered.append({**candidate, "file": filename})
+            cues = build_caption_cues(
+                transcript["segments"],
+                clip_start=float(candidate["start"]),
+                clip_end=float(candidate["end"]),
+            )
+            srt_name = destination.with_suffix(".srt").name
+            vtt_name = destination.with_suffix(".vtt").name
+            (output_dir / srt_name).write_text(render_srt(cues), encoding="utf-8")
+            (output_dir / vtt_name).write_text(render_vtt(cues), encoding="utf-8")
+            rendered.append({
+                **candidate, "file": filename,
+                "captions_srt": srt_name, "captions_vtt": vtt_name,
+            })
 
     return {
         "engine": "clipper-local-pipeline-v0.1",
@@ -89,11 +112,13 @@ def main() -> int:
     parser.add_argument("--language", help="Optional language code, e.g. en")
     parser.add_argument("--top", type=int, default=5, help="Maximum number of clips to render (1–50)")
     parser.add_argument("--no-render", action="store_true", help="Only analyze and rank; do not render MP4 files")
+    parser.add_argument("--diarize", action="store_true", help="Enable optional pyannote speaker diarization (requires HF_TOKEN and model access)")
     args = parser.parse_args()
     try:
         report = process_video(
             args.video, args.output_dir, model_size=args.model,
             language=args.language, top_n=args.top, render=not args.no_render,
+            diarize=args.diarize,
         )
         report_path = args.output_dir / "clipper-report.json"
         report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
