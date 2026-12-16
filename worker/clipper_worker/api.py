@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 import subprocess
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -36,11 +37,19 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _db() -> sqlite3.Connection:
+@contextmanager
+def _db():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, timeout=30)
     connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def _init_db() -> None:
@@ -127,6 +136,8 @@ async def create_job(
     model: str = "base",
     top: int = 5,
 ) -> dict[str, Any]:
+    if model not in {"tiny", "base", "small", "medium", "large-v3"}:
+        raise HTTPException(status_code=422, detail="Unsupported transcription model.")
     if top < 1 or top > 20:
         raise HTTPException(status_code=422, detail="top must be between 1 and 20.")
     suffix = Path(video.filename or "").suffix.lower()
