@@ -29,7 +29,7 @@ The JSON report includes source metadata, detected scenes, silence intervals and
 Run the lightweight unit tests from the repository root:
 
 ```bash
-python -m unittest worker.tests.test_rank -v
+python -m unittest discover -s worker/tests -v
 ```
 
 ## Optional speech transcription
