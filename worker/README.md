@@ -53,5 +53,15 @@ python -m worker.clipper_worker.highlights transcript.json --output highlights.j
 
 This baseline groups timestamped transcript segments into 15–60 second windows and ranks them with transparent text cues. It is not a trained semantic model or a prediction of views. Until dedicated extractors exist, audio dynamics, visual activity and historical preference are neutral signals.
 
+## Run the complete local pipeline
+
+With the optional transcription dependencies installed:
+
+```bash
+python -m worker.clipper_worker.pipeline /path/to/video.mp4 --output-dir clipper-output --model base --top 5
+```
+
+Add `--no-render` to create a report and ranked proposals without encoding MP4 files. The pipeline writes `clipper-report.json` and, when rendering is enabled, individual MP4 clips into the output directory. This is a local developer workflow; the dashboard and hosted job queue are not connected yet.
+
 ## Safety
 Run on trusted files in an isolated worker. Validate uploads by file signature and enforce size/duration limits before processing. Do not expose this CLI as a public endpoint without authentication, authorization, rate limits, resource limits and private temporary storage.
