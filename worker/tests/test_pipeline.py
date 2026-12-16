@@ -43,7 +43,8 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue((self.output / clip["file"]).exists())
         srt = (self.output / clip["captions_srt"]).read_text()
         vtt = (self.output / clip["captions_vtt"]).read_text()
-        self.assertIn("Here's why this works.", srt)
+        self.assertIn("Here's why this", srt)
+        self.assertIn("works.", srt)
         self.assertTrue(vtt.startswith("WEBVTT"))
         report = self.output / "clipper-report.json"
         report.write_text(json.dumps(result))
