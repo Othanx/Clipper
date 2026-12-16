@@ -28,6 +28,8 @@ OUTPUT_DIR = DATA_DIR / "outputs"
 DB_PATH = DATA_DIR / "jobs.sqlite3"
 MAX_UPLOAD_BYTES = int(os.environ.get("CLIPPER_MAX_UPLOAD_BYTES", str(500 * 1024 * 1024)))
 MAX_DURATION_SECONDS = int(os.environ.get("CLIPPER_MAX_DURATION_SECONDS", "7200"))
+MAX_ACTIVE_JOBS = int(os.environ.get("CLIPPER_MAX_ACTIVE_JOBS", "1"))
+KEEP_SOURCE = os.environ.get("CLIPPER_KEEP_SOURCE", "false").lower() == "true"
 ALLOWED_SUFFIXES = {".mp4", ".mov", ".m4v", ".webm", ".mkv"}
 
 app = FastAPI(title="Clipper Worker API", version="0.1.0")
@@ -122,6 +124,9 @@ def _run_job(job_id: str, source: Path, model: str, top: int) -> None:
                 "UPDATE jobs SET status='failed', updated_at=?, error=? WHERE id=?",
                 (_now(), str(exc)[:1000], job_id),
             )
+    finally:
+        if not KEEP_SOURCE:
+            source.unlink(missing_ok=True)
 
 
 @app.get("/health")
@@ -169,6 +174,12 @@ async def create_job(
 
     now = _now()
     with _db() as connection:
+        active_count = connection.execute(
+            "SELECT COUNT(*) FROM jobs WHERE status IN ('queued', 'processing')"
+        ).fetchone()[0]
+        if active_count >= MAX_ACTIVE_JOBS:
+            source.unlink(missing_ok=True)
+            raise HTTPException(status_code=429, detail="Clipper is at its active job limit. Try again later.")
         connection.execute(
             "INSERT INTO jobs(id, filename, status, created_at, updated_at) VALUES(?,?,?,?,?)",
             (job_id, safe_name, "queued", now, now),
