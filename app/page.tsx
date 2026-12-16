@@ -192,9 +192,11 @@ export default function HomePage() {
                   {project.clips.map((clip, index) => (
                     <div className="clip-downloads" key={clip.file || index}>
                       <b>Clip {index + 1}</b>
+                      {typeof clip.start === "number" && typeof clip.end === "number" && <span>{Math.round(clip.start)}s–{Math.round(clip.end)}s</span>}
                       {clip.file && <a href={fileUrl(project.id, clip.file)}><Download size={13} /> MP4</a>}
                       {clip.captions_srt && <a href={fileUrl(project.id, clip.captions_srt)}>SRT</a>}
                       {clip.captions_vtt && <a href={fileUrl(project.id, clip.captions_vtt)}>VTT</a>}
+                      {clip.file && <video className="clip-preview" controls preload="none" src={previewUrl(project.id, clip.file)} />}
                     </div>
                   ))}
                 </div></div>
