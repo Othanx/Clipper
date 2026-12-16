@@ -63,5 +63,21 @@ python -m worker.clipper_worker.pipeline /path/to/video.mp4 --output-dir clipper
 
 Add `--no-render` to create a report and ranked proposals without encoding MP4 files. The pipeline writes `clipper-report.json` and, when rendering is enabled, individual MP4 clips into the output directory. This is a local developer workflow; the dashboard and hosted job queue are not connected yet.
 
+## Captions
+
+The complete pipeline now writes an SRT and WebVTT caption file beside each rendered MP4. Captions use word timestamps when available and fall back to segment-level timestamps. They are clip-relative, grouped into short readable cues, and should be proofread before publishing.
+
+## Optional speaker diarization
+
+Speaker diarization is an opt-in stage because the model is large and requires Hugging Face access:
+
+```bash
+pip install -r worker/requirements-speakers.txt
+export HF_TOKEN="your_private_hugging_face_token"
+python -m worker.clipper_worker.pipeline video.mp4 --output-dir clipper-output --diarize
+```
+
+Accept the selected model's terms on Hugging Face before running. Keep `HF_TOKEN` in the worker's private environment; never commit it to GitHub or expose it in browser code. The diarization model assigns estimated speaker IDs to transcript segments; it does not identify real people by name. If you omit `--diarize`, the pipeline skips this optional model entirely.
+
 ## Safety
 Run on trusted files in an isolated worker. Validate uploads by file signature and enforce size/duration limits before processing. Do not expose this CLI as a public endpoint without authentication, authorization, rate limits, resource limits and private temporary storage.
