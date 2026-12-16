@@ -62,5 +62,27 @@ class PipelineTests(unittest.TestCase):
             pipeline.process_video(self.video, self.output, top_n=0)
 
 
+    @unittest.skipUnless(__import__("shutil").which("ffmpeg") and __import__("shutil").which("ffprobe"), "FFmpeg/FFprobe not installed")
+    def test_ffmpeg_renders_real_mp4_clip(self):
+        import subprocess
+        source = self.root / "generated.mp4"
+        generated = subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "color=c=blue:s=320x240:r=24",
+            "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100",
+            "-t", "3", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", str(source),
+        ], capture_output=True, text=True)
+        self.assertEqual(generated.returncode, 0, generated.stderr)
+        destination = self.output / "rendered.mp4"
+        pipeline.render_clip(source, {"start": 0.5, "end": 2.5}, destination)
+        self.assertTrue(destination.exists())
+        probe = subprocess.run([
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", str(destination),
+        ], capture_output=True, text=True, check=True)
+        self.assertAlmostEqual(float(probe.stdout.strip()), 2.0, delta=0.25)
+
+
 if __name__ == "__main__":
     unittest.main()
