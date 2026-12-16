@@ -1,0 +1,22 @@
+name: Worker tests
+
+on:
+  push:
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker-tests.yml"
+  pull_request:
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker-tests.yml"
+
+jobs:
+  ranking-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run ranking unit tests
+        run: python -m unittest worker.tests.test_rank -v
