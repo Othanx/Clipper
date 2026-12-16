@@ -197,7 +197,13 @@ def get_job(job_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Job not found.")
     result = dict(row)
     if result.get("report_json"):
-        result["report"] = json.loads(result.pop("report_json"))
+        full_report = json.loads(result.pop("report_json"))
+        result["report"] = {
+            "engine": full_report.get("engine"),
+            "candidate_count": full_report.get("candidate_count", 0),
+            "selected_count": full_report.get("selected_count", 0),
+            "clips": full_report.get("clips", []),
+        }
     else:
         result.pop("report_json", None)
     return result
