@@ -27,7 +27,11 @@ type Project = {
 
 const initialProjects: Project[] = [];
 
-function previewUrl(id: string, filename: string) {\n  return `/api/jobs/${id}/preview/${encodeURIComponent(filename)}`;\n}\n\nfunction fileUrl(id: string, filename: string) {
+function previewUrl(id: string, filename: string) {
+  return `/api/jobs/${id}/preview/${encodeURIComponent(filename)}`;
+}
+
+function fileUrl(id: string, filename: string) {
   return `/api/jobs/${id}/files/${encodeURIComponent(filename)}`;
 }
 
