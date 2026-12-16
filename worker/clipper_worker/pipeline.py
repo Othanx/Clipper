@@ -97,8 +97,9 @@ def process_video(
         "ranked_candidates": selected,
         "limitations": [
             "Speech recognition and heuristic ranking require human review.",
-            "No speaker diarization, face tracking, captions, or vertical reframing is performed yet.",
+            "Captions are exported as SRT and WebVTT sidecars; they are not burned into the MP4.",
             "Rendering is CPU-intensive and requires FFmpeg with libx264 and AAC support.",
+            "Speaker diarization is optional and runs only when explicitly enabled with approved model access.",
             "This local CLI is not yet connected to the Clipper web dashboard or a hosted job queue.",
         ],
     }
