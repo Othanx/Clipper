@@ -43,5 +43,15 @@ python -m worker.clipper_worker.transcribe /path/to/video.mp4 --model base --out
 
 Use `--language en` to force a language, or omit it for automatic detection. `--model tiny` is quicker but generally less accurate; larger models require more resources. The default is CPU with int8 quantization. The output contains segment text and word-level timestamps where available. It does not contain speaker identities. The transcript is generated locally by the worker after the model files are downloaded; no external transcription API key is required.
 
+## Transcript-driven highlight proposals
+
+After creating a transcript JSON file, generate and rank rough candidate moments:
+
+```bash
+python -m worker.clipper_worker.highlights transcript.json --output highlights.json
+```
+
+This baseline groups timestamped transcript segments into 15–60 second windows and ranks them with transparent text cues. It is not a trained semantic model or a prediction of views. Until dedicated extractors exist, audio dynamics, visual activity and historical preference are neutral signals.
+
 ## Safety
 Run on trusted files in an isolated worker. Validate uploads by file signature and enforce size/duration limits before processing. Do not expose this CLI as a public endpoint without authentication, authorization, rate limits, resource limits and private temporary storage.
