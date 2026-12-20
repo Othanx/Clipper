@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: clipper-worker
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./worker/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CLIPPER_API_TOKEN
+        generateValue: true
+      - key: CLIPPER_DATA_DIR
+        value: /tmp/clipper-data
+      - key: CLIPPER_MAX_UPLOAD_BYTES
+        value: "104857600"
+      - key: CLIPPER_MAX_DURATION_SECONDS
+        value: "600"
+      - key: CLIPPER_MAX_ACTIVE_JOBS
+        value: "1"
+      - key: CLIPPER_KEEP_SOURCE
+        value: "false"
