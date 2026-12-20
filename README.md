@@ -46,6 +46,12 @@ npm run build
 
 GitHub Actions runs the Python test suite and Next.js production build on relevant pushes and pull requests.
 
+## Deploy a free worker test service (Render)
+
+A Render Blueprint is included at [render.yaml](render.yaml) for a **free-tier test deployment** of the authenticated worker API. To deploy it, connect the `Othanx/Clipper` GitHub repository in Render and choose **New → Blueprint**. Render generates the private `CLIPPER_API_TOKEN` value. Copy that value from the Render service's environment settings into the Vercel project's server-only `CLIPPER_WORKER_TOKEN`, and set `CLIPPER_WORKER_URL` to the worker's HTTPS `onrender.com` URL (without a trailing slash). Never expose the token as a `NEXT_PUBLIC_` variable.
+
+This free test service has strict limits (100 MiB uploads, 10-minute videos, one active job). Free Render web services sleep when idle and have ephemeral filesystems; job records and rendered outputs can be lost on restarts, sleep, or redeploys. The 512 MiB RAM free instance may not reliably run Whisper's larger models. This is for testing only, not reliable production processing or unlimited use. Render's free tier does not include persistent disks or background-worker instances. See [Render's free service limits](https://render.com/docs/free).
+
 ## Free-tier policy and limitations
 
 Clipper is being built with free and open-source components wherever practical. GitHub Actions can run CI on its applicable free allowance, and local development does not require paid services. A hosted worker still needs CPU/GPU time, persistent storage and bandwidth. Free hosting tiers have quotas, sleep limits and resource constraints; **unlimited AI video processing for free is not technically or commercially realistic**.
