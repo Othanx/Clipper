@@ -8,4 +8,5 @@ COPY worker/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY worker/ /app/worker/
 
-ENTRYPOINT ["python", "-m", "worker.clipper_worker.analyze"]
+# Render (and other container hosts) provide PORT at runtime.
+CMD ["sh", "-c", "uvicorn worker.clipper_worker.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
